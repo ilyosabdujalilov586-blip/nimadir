@@ -1,5 +1,6 @@
 {
-    "liveServer.settings.port": 5509,
+    "task.allowAutomaticTasks": "on",
+    "liveServer.settings.port": 5508,
     "liveServer.settings.host": "127.0.0.1",
     "liveServer.settings.file": "AI.html"
 }

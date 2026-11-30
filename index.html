@@ -1,35 +1,80 @@
 <!DOCTYPE html>
 <html lang="uz">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080b14">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ilyos">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#090a14">
   <title>Ilyos | Hisobga kirish</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
+  <script>
+    // Agar foydalanuvchi oldin tizimga kirgan bo'lsa, qayta so'ramasdan to'g'ridan-to'g'ri saytga o'tish
+    (function () {
+      try {
+        const savedUser = JSON.parse(localStorage.getItem('ilyosActiveUser') || 'null');
+        if (savedUser && (savedUser.email || savedUser.name)) {
+          window.location.replace('./home.html');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Roboto:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="./font-preferences.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080b14;
-      --surface: rgba(17, 23, 40, .86);
+      --bg: #090a14;
+      --surface: rgba(18, 19, 34, .92);
+      --surface-raised: rgba(27, 27, 47, .97);
       --text: #f6f7fb;
       --muted: #9ba6bd;
-      --line: rgba(163, 177, 212, .15);
-      --purple: #9b75ff;
-      --blue: #658bff;
-      --pink: #df75dc;
-      font-family: "DM Sans", sans-serif;
+      --line: rgba(180, 164, 220, .16);
+      --purple: #a45fe5;
+      --blue: #6695f7;
+      --pink: #ed5797;
+      --brand-gradient: linear-gradient(120deg, var(--pink), var(--purple) 52%, var(--blue));
+      --site-font-body: "Manrope", sans-serif;
+      --site-font-display: "Outfit", sans-serif;
+      font-family: var(--site-font-body);
       color: var(--text);
       background: var(--bg);
       font-synthesis: none;
       text-rendering: optimizeLegibility;
     }
 
-    * { box-sizing: border-box; }
+    :root[data-font-choice="inter"] {
+      --site-font-body: "Inter", sans-serif;
+      --site-font-display: "Inter", sans-serif;
+    }
+
+    :root[data-font-choice="nunito"] {
+      --site-font-body: "Nunito Sans", sans-serif;
+      --site-font-display: "Nunito Sans", sans-serif;
+    }
+
+    :root[data-font-choice="roboto"] {
+      --site-font-body: "Roboto", sans-serif;
+      --site-font-display: "Roboto", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
+      position: relative;
+      isolation: isolate;
       min-width: 320px;
       min-height: 100dvh;
       margin: 0;
@@ -37,13 +82,41 @@
       place-items: center;
       overflow-x: hidden;
       background:
-        radial-gradient(ellipse at 12% 12%, rgba(68, 104, 255, .17), transparent 38%),
-        radial-gradient(ellipse at 86% 88%, rgba(170, 74, 218, .16), transparent 40%),
+        radial-gradient(ellipse at 12% 12%, rgba(102, 149, 247, .18), transparent 38%),
+        radial-gradient(ellipse at 86% 88%, rgba(237, 87, 151, .14), transparent 40%),
         var(--bg);
     }
-    button, input { font: inherit; }
-    button { color: inherit; }
+
+    body::before {
+      position: fixed;
+      z-index: 0;
+      inset: -18%;
+      background:
+        radial-gradient(ellipse at 22% 30%, rgba(102, 149, 247, .17), transparent 34%),
+        radial-gradient(ellipse at 78% 72%, rgba(237, 87, 151, .14), transparent 36%),
+        radial-gradient(ellipse at 56% 48%, rgba(164, 95, 229, .12), transparent 38%);
+      content: "";
+      pointer-events: none;
+      animation: ambient-drift 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambient-drift {
+      from { transform: translate3d(-1.5%, -1%, 0) scale(.98); }
+      to { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
     .auth-layout {
+      position: relative;
+      z-index: 1;
       width: min(1120px, 100%);
       min-height: min(760px, 100dvh);
       display: grid;
@@ -52,55 +125,80 @@
       gap: clamp(36px, 8vw, 100px);
       padding: 56px clamp(24px, 6vw, 76px);
     }
-    .story { max-width: 480px; }
+
+    .story {
+      max-width: 480px;
+      animation: auth-rise .7s cubic-bezier(.2, .75, .25, 1) both;
+    }
+
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 12px;
       color: var(--text);
       text-decoration: none;
-      font: 700 21px "Space Grotesk", sans-serif;
+      font: 700 21px var(--site-font-display);
       letter-spacing: -.04em;
     }
-    .mobile-brand { display: none; }
+
+    .mobile-brand {
+      display: none;
+    }
+
     .brand img {
       width: 42px;
       height: 42px;
-      padding: 8px;
-      border: 1px solid rgba(178, 154, 255, .32);
-      border-radius: 13px;
-      background: linear-gradient(145deg, rgba(103, 122, 255, .22), rgba(194, 97, 223, .16));
-      filter: drop-shadow(0 6px 20px rgba(134, 94, 255, .45));
+      object-fit: contain;
+      filter: drop-shadow(0 6px 20px rgba(164, 91, 231, .34));
+      transition: transform .35s ease, box-shadow .35s ease;
+      animation: logo-glow 4s ease-in-out infinite;
     }
+
+    .brand:hover img {
+      transform: rotate(-7deg) scale(1.06);
+      filter: drop-shadow(0 9px 26px rgba(164, 91, 231, .58));
+      animation-play-state: paused;
+    }
+
+    @keyframes logo-glow {
+      0%, 100% { filter: drop-shadow(0 5px 15px rgba(75, 136, 244, .28)); }
+      50% { filter: drop-shadow(0 8px 24px rgba(240, 79, 145, .43)); }
+    }
+
     .eyebrow {
       display: flex;
       align-items: center;
       gap: 9px;
       margin: 76px 0 20px;
-      color: #c4b3ff;
+      color: #d7b4ff;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: .14em;
       text-transform: uppercase;
     }
+
     .eyebrow::before {
       width: 24px;
       height: 1px;
       background: linear-gradient(90deg, var(--blue), var(--pink));
       content: "";
     }
+
     .story h1 {
       max-width: 500px;
       margin: 0;
-      font: 600 clamp(42px, 5.3vw, 68px)/1.05 "Space Grotesk", sans-serif;
-      letter-spacing: -.065em;
+      font: 600 clamp(40px, 5.1vw, 66px)/1.1 var(--site-font-display);
+      letter-spacing: -.045em;
+      text-wrap: balance;
     }
+
     .story h1 span {
       color: transparent;
-      background: linear-gradient(100deg, #91aaff 4%, #c49aff 56%, #f29bd9 100%);
+      background: linear-gradient(100deg, #9bb9ff 4%, #ca9aff 54%, #f58fbd 100%);
       background-clip: text;
       -webkit-background-clip: text;
     }
+
     .story-copy {
       max-width: 390px;
       margin: 22px 0 0;
@@ -108,6 +206,7 @@
       font-size: 16px;
       line-height: 1.75;
     }
+
     .feature {
       display: flex;
       align-items: center;
@@ -116,36 +215,80 @@
       color: #d5d9e6;
       font-size: 13px;
     }
+
     .feature-icon {
       display: grid;
       width: 38px;
       height: 38px;
       place-items: center;
-      border: 1px solid rgba(161, 134, 255, .28);
+      border: 1px solid rgba(196, 138, 255, .25);
       border-radius: 12px;
-      background: rgba(132, 103, 245, .12);
-      color: #c7b3ff;
+      background: linear-gradient(145deg, rgba(75, 136, 244, .12), rgba(240, 79, 145, .1));
+      color: #d6b3ff;
+      box-shadow: 0 8px 24px rgba(164, 91, 231, .1);
+      transition: transform .25s ease, box-shadow .25s ease;
     }
-    .feature svg { width: 18px; height: 18px; }
-    .feature strong { display: block; margin-bottom: 3px; font-size: 13px; }
-    .feature span { color: var(--muted); }
+
+    .feature:hover .feature-icon {
+      transform: translateY(-2px) rotate(-5deg);
+      box-shadow: 0 10px 26px rgba(164, 91, 231, .2);
+    }
+
+    .feature svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .feature strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .feature span {
+      color: var(--muted);
+    }
 
     .auth-card {
       width: 100%;
       padding: 36px;
-      border: 1px solid rgba(167, 177, 210, .17);
+      border: 1px solid rgba(180, 164, 220, .18);
       border-radius: 25px;
-      background: linear-gradient(155deg, rgba(24, 31, 52, .94), rgba(13, 17, 30, .96));
-      box-shadow: 0 30px 100px rgba(0, 0, 0, .4), inset 0 1px rgba(255, 255, 255, .04);
+      background: linear-gradient(155deg, var(--surface-raised), rgba(13, 15, 27, .97));
+      box-shadow: 0 30px 100px rgba(0, 0, 0, .42), 0 12px 40px rgba(164, 91, 231, .07), inset 0 1px rgba(255, 255, 255, .05);
       backdrop-filter: blur(20px);
+      animation: auth-rise .75s .08s cubic-bezier(.2, .75, .25, 1) both;
+      transition: border-color .25s ease, box-shadow .25s ease;
     }
-    .card-heading { margin-bottom: 26px; }
+
+    .auth-card:focus-within {
+      border-color: rgba(196, 138, 255, .42);
+      box-shadow: 0 30px 100px rgba(0, 0, 0, .42), 0 0 42px rgba(164, 91, 231, .13), inset 0 1px rgba(255, 255, 255, .05);
+    }
+
+    @keyframes auth-rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-heading {
+      margin-bottom: 26px;
+    }
+
     .card-heading h2 {
       margin: 0;
-      font: 600 27px "Space Grotesk", sans-serif;
-      letter-spacing: -.04em;
+      font: 600 clamp(24px, 2.4vw, 27px)/1.2 var(--site-font-display);
+      letter-spacing: -.025em;
+      text-wrap: balance;
     }
-    .card-heading p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .card-heading p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -156,6 +299,7 @@
       border-radius: 13px;
       background: rgba(5, 8, 16, .42);
     }
+
     .tab {
       min-height: 40px;
       border: 0;
@@ -167,15 +311,44 @@
       font-weight: 700;
       transition: color .2s ease, background .2s ease, box-shadow .2s ease;
     }
+
     .tab[aria-selected="true"] {
-      background: rgba(139, 107, 255, .2);
+      background: linear-gradient(110deg, rgba(240, 79, 145, .19), rgba(164, 91, 231, .2) 53%, rgba(75, 136, 244, .17));
       color: #fff;
-      box-shadow: inset 0 0 0 1px rgba(174, 149, 255, .2);
+      box-shadow: inset 0 0 0 1px rgba(196, 138, 255, .24), 0 3px 14px rgba(164, 91, 231, .12);
     }
-    .form-fields { display: grid; gap: 15px; }
-    .field { display: grid; gap: 7px; }
-    .field label { color: #d6daea; font-size: 12px; font-weight: 600; }
-    .input-wrap { position: relative; }
+
+    .tab:hover:not([aria-selected="true"]) {
+      color: #e8e4fa;
+      background: rgba(255, 255, 255, .035);
+    }
+
+    .tab:active,
+    .primary-button:active:not(:disabled),
+    .connection-retry:active {
+      transform: scale(.985);
+    }
+
+    .form-fields {
+      display: grid;
+      gap: 15px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      color: #d6daea;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
     .input-icon {
       position: absolute;
       top: 50%;
@@ -186,7 +359,13 @@
       pointer-events: none;
       transform: translateY(-50%);
     }
-    .input-icon svg { display: block; width: 100%; height: 100%; }
+
+    .input-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
     .field input {
       width: 100%;
       height: 48px;
@@ -199,38 +378,63 @@
       font-size: 13px;
       transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
     }
-    .field input::placeholder { color: #67728a; }
-    .field input:focus {
-      border-color: rgba(164, 132, 255, .75);
-      background: rgba(11, 14, 26, .9);
-      box-shadow: 0 0 0 3px rgba(143, 109, 255, .14);
+
+    .field input::placeholder {
+      color: #67728a;
     }
+
+    .field input:focus {
+      border-color: rgba(193, 138, 255, .76);
+      background: rgba(14, 14, 27, .96);
+      box-shadow: 0 0 0 3px rgba(164, 91, 231, .15), 0 0 20px rgba(240, 79, 145, .08);
+    }
+
+    .field input:hover:not(:focus) {
+      border-color: rgba(193, 138, 255, .38);
+    }
+
     .field input.code-input {
       padding-left: 14px;
       text-align: center;
-      font: 600 22px "Space Grotesk", sans-serif;
+      font: 600 22px var(--site-font-display);
       letter-spacing: .45em;
     }
+
     .primary-button {
       width: 100%;
       min-height: 49px;
       margin-top: 6px;
       border: 0;
       border-radius: 12px;
-      background: linear-gradient(100deg, #527aff, #875cf4 58%, #bf63df);
-      box-shadow: 0 9px 25px rgba(109, 91, 238, .25);
+      background: var(--brand-gradient);
+      box-shadow: 0 9px 25px rgba(164, 91, 231, .24), 0 4px 14px rgba(240, 79, 145, .1);
       color: white;
       cursor: pointer;
       font-size: 14px;
       font-weight: 700;
       transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
     }
+
     .primary-button:hover:not(:disabled) {
       filter: brightness(1.08);
-      box-shadow: 0 12px 30px rgba(109, 91, 238, .36);
+      box-shadow: 0 12px 32px rgba(164, 91, 231, .34), 0 6px 20px rgba(240, 79, 145, .13);
       transform: translateY(-1px);
     }
-    .primary-button:disabled { cursor: wait; opacity: .65; }
+
+    .primary-button:focus-visible,
+    .tab:focus-visible,
+    .resend-button:focus-visible,
+    .back-link:focus-visible,
+    .connection-retry:focus-visible {
+      outline: 2px solid #c8b6ff;
+      outline-offset: 3px;
+    }
+
+    .primary-button:disabled {
+      cursor: wait;
+      opacity: .65;
+    }
+
     .primary-button:disabled::before {
       display: inline-block;
       width: 13px;
@@ -243,7 +447,13 @@
       animation: button-spin .7s linear infinite;
       content: "";
     }
-    @keyframes button-spin { to { transform: rotate(360deg); } }
+
+    @keyframes button-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
     .divider {
       display: flex;
       align-items: center;
@@ -252,41 +462,52 @@
       color: #77829a;
       font-size: 11px;
     }
-    .divider::before, .divider::after {
+
+    .divider::before,
+    .divider::after {
       height: 1px;
       flex: 1;
       background: var(--line);
       content: "";
     }
+
     #googleButton {
       display: flex;
       min-height: 58px;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      border: 1px solid rgba(163, 177, 212, .16);
+      border: 1px solid rgba(180, 164, 220, .16);
       border-radius: 14px;
       background: rgba(255, 255, 255, .035);
       transition: border-color .2s ease, background .2s ease;
     }
+
     #googleButton:hover {
-      border-color: rgba(173, 148, 255, .38);
-      background: rgba(139, 107, 255, .08);
+      border-color: rgba(193, 138, 255, .4);
+      background: linear-gradient(110deg, rgba(240, 79, 145, .07), rgba(164, 91, 231, .08), rgba(75, 136, 244, .07));
     }
-    #googleButton iframe { max-width: 100%; }
+
+    #googleButton iframe {
+      max-width: 100%;
+    }
+
     .google-fallback {
       max-width: 380px;
       margin: 12px auto 0;
       padding: 10px 12px;
-      border: 1px solid rgba(175, 139, 255, .18);
+      border: 1px solid rgba(196, 138, 255, .2);
       border-radius: 12px;
-      background: rgba(139, 107, 255, .06);
+      background: linear-gradient(110deg, rgba(240, 79, 145, .05), rgba(164, 91, 231, .07), rgba(75, 136, 244, .05));
       color: var(--muted);
       font-size: 12px;
       line-height: 1.55;
       text-align: center;
     }
-    .google-fallback[hidden] { display: none; }
+
+    .google-fallback[hidden] {
+      display: none;
+    }
 
     .verification-dialog {
       width: min(440px, calc(100vw - 32px));
@@ -294,41 +515,58 @@
       max-height: calc(100dvh - 32px);
       overflow-y: auto;
       padding: clamp(23px, 6vw, 34px);
-      border: 1px solid rgba(167, 177, 210, .22);
+      border: 1px solid rgba(180, 164, 220, .22);
       border-radius: 23px;
-      background: linear-gradient(155deg, #1a2034, #0d111e 88%);
-      box-shadow: 0 28px 100px rgba(0, 0, 0, .62), 0 0 65px rgba(127, 94, 255, .17);
+      background: linear-gradient(155deg, #191d2f, #0d0f1b 88%);
+      box-shadow: 0 28px 100px rgba(0, 0, 0, .62), 0 0 65px rgba(164, 91, 231, .16);
       color: var(--text);
     }
+
     .verification-dialog::backdrop {
       background: rgba(4, 6, 13, .76);
       backdrop-filter: blur(9px);
     }
+
     .verify-badge {
       display: grid;
       width: 48px;
       height: 48px;
       margin-bottom: 19px;
       place-items: center;
-      border: 1px solid rgba(161, 134, 255, .3);
+      border: 1px solid rgba(196, 138, 255, .3);
       border-radius: 15px;
-      background: rgba(132, 103, 245, .13);
-      color: #c7b3ff;
+      background: linear-gradient(145deg, rgba(75, 136, 244, .13), rgba(240, 79, 145, .11));
+      color: #d6b3ff;
     }
-    .verify-badge svg { width: 22px; height: 22px; }
-    .code-display-dialog { text-align: center; }
-    .code-display-dialog .verify-badge { margin-right: auto; margin-left: auto; }
-    .code-display-dialog .card-heading { margin-bottom: 20px; }
+
+    .verify-badge svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .code-display-dialog {
+      text-align: center;
+    }
+
+    .code-display-dialog .verify-badge {
+      margin-right: auto;
+      margin-left: auto;
+    }
+
+    .code-display-dialog .card-heading {
+      margin-bottom: 20px;
+    }
+
     .code-display {
       display: block;
       margin: 20px 0 12px;
       padding: 19px 14px;
-      border: 1px solid rgba(174, 149, 255, .32);
+      border: 1px solid rgba(196, 138, 255, .32);
       border-radius: 17px;
-      background: linear-gradient(135deg, rgba(104, 119, 255, .16), rgba(190, 91, 232, .15));
-      box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 12px 36px rgba(103, 81, 219, .12);
+      background: linear-gradient(135deg, rgba(75, 136, 244, .15), rgba(240, 79, 145, .13));
+      box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 12px 36px rgba(164, 91, 231, .12);
       color: #fff;
-      font-family: "Space Grotesk", sans-serif;
+      font-family: var(--site-font-display);
       font-size: clamp(35px, 10vw, 44px);
       font-weight: 700;
       letter-spacing: .28em;
@@ -336,12 +574,35 @@
       text-indent: .28em;
       user-select: all;
     }
-    .code-display-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-    .code-display-dialog .primary-button { margin-top: 22px; }
-    .verification-dialog .card-heading { margin-bottom: 23px; }
-    .verification-dialog .verify-note { margin: 9px 0 0; overflow-wrap: anywhere; }
-    .verification-dialog .verify-note strong { color: #e0d5ff; }
-    .verification-dialog .status { margin-top: 12px; }
+
+    .code-display-hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .code-display-dialog .primary-button {
+      margin-top: 22px;
+    }
+
+    .verification-dialog .card-heading {
+      margin-bottom: 23px;
+    }
+
+    .verification-dialog .verify-note {
+      margin: 9px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    .verification-dialog .verify-note strong {
+      color: #e0d5ff;
+    }
+
+    .verification-dialog .status {
+      margin-top: 12px;
+    }
+
     .status {
       min-height: 18px;
       margin: 12px 0 0;
@@ -350,20 +611,39 @@
       line-height: 1.5;
       text-align: center;
     }
-    .status.success { color: #8ce4bb; }
-    .verify-note { margin: -8px 0 6px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .status.success {
+      color: #8ce4bb;
+    }
+
+    .verify-note {
+      margin: -8px 0 6px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     .resend-button {
       display: block;
       margin: 14px auto 0;
       padding: 6px 8px;
       border: 0;
       background: transparent;
-      color: #c4b3ff;
+      color: #d7b4ff;
       cursor: pointer;
       font-size: 12px;
     }
-    .resend-button:hover:not(:disabled) { color: white; text-decoration: underline; }
-    .resend-button:disabled { cursor: wait; opacity: .65; }
+
+    .resend-button:hover:not(:disabled) {
+      color: white;
+      text-decoration: underline;
+    }
+
+    .resend-button:disabled {
+      cursor: wait;
+      opacity: .65;
+    }
+
     .back-link {
       margin: 12px auto 0;
       border: 0;
@@ -372,7 +652,11 @@
       cursor: pointer;
       font-size: 12px;
     }
-    .back-link:hover { color: white; }
+
+    .back-link:hover {
+      color: white;
+    }
+
     .legal {
       margin: 20px 0 0;
       color: #737e95;
@@ -380,9 +664,196 @@
       line-height: 1.6;
       text-align: center;
     }
-    [hidden] { display: none !important; }
+
+    /* Security lockout banner & attempts indicator */
+    .lockout-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255, 92, 92, 0.38);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 75, 75, 0.15), rgba(255, 120, 50, 0.08));
+      box-shadow: 0 10px 30px rgba(255, 60, 60, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      animation: bannerSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes bannerSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .lockout-icon {
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 75, 75, 0.18);
+      border: 1px solid rgba(255, 92, 92, 0.4);
+      color: #ff7676;
+      animation: lockPulse 2s ease-in-out infinite;
+    }
+
+    .lockout-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    @keyframes lockPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.4);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(255, 92, 92, 0);
+      }
+    }
+
+    .lockout-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lockout-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .lockout-title strong {
+      color: #ff9b9b;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .lockout-timer {
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(255, 75, 75, 0.25);
+      border: 1px solid rgba(255, 92, 92, 0.45);
+      padding: 3px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 12px rgba(255, 75, 75, 0.25);
+    }
+
+    .lockout-desc {
+      margin: 0;
+      color: #e5d7d7;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .lockout-hint {
+      margin: 6px 0 0;
+      color: #fca5a5;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* Attempts indicator */
+    .attempts-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 170, 0, 0.08);
+      border: 1px solid rgba(255, 170, 0, 0.25);
+      font-size: 12px;
+      animation: bannerSlideIn 0.25s ease;
+    }
+
+    .attempts-text {
+      color: #ffd166;
+      font-weight: 600;
+    }
+
+    .attempts-dots {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .attempts-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .attempts-dot.filled {
+      background: #ffd166;
+      box-shadow: 0 0 6px rgba(255, 209, 102, 0.5);
+    }
+
+    .attempts-dot.danger {
+      background: #ff5c5c;
+      box-shadow: 0 0 6px rgba(255, 92, 92, 0.6);
+      animation: dotPulse 1s infinite alternate;
+    }
+
+    @keyframes dotPulse {
+      to {
+        transform: scale(1.2);
+      }
+    }
+
+    .primary-button.is-locked {
+      background: linear-gradient(100deg, #3d1b27, #4e1f32 58%, #3d1a29) !important;
+      border: 1px solid rgba(255, 92, 92, 0.35) !important;
+      color: #fca5a5 !important;
+      cursor: not-allowed !important;
+      box-shadow: none !important;
+      filter: none !important;
+      transform: none !important;
+    }
+
+    .primary-button.is-locked:hover {
+      transform: none !important;
+      filter: none !important;
+    }
+
+    .form-fields input.is-locked-input {
+      opacity: 0.6;
+      cursor: not-allowed;
+      border-color: rgba(255, 92, 92, 0.25);
+    }
+
+    .shake-anim {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
     button:focus-visible {
-      outline: 2px solid #c8b6ff;
+      outline: 2px solid #d7b4ff;
       outline-offset: 3px;
     }
 
@@ -395,19 +866,31 @@
       overflow: hidden;
       place-items: center;
       padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
-      background:
-        radial-gradient(ellipse at 50% 44%, rgba(85, 92, 218, .2), transparent 35%),
-        radial-gradient(ellipse at 12% 10%, rgba(68, 104, 255, .15), transparent 40%),
-        radial-gradient(ellipse at 90% 88%, rgba(170, 74, 218, .14), transparent 40%),
-        #080b14;
+      isolation: isolate;
+      background: var(--bg);
       opacity: 1;
       transition: opacity .45s ease, visibility .45s ease;
     }
+
+    .connection-screen::before {
+      position: absolute;
+      z-index: -1;
+      inset: -20%;
+      background:
+        radial-gradient(ellipse at 20% 28%, rgba(102, 149, 247, .2), transparent 34%),
+        radial-gradient(ellipse at 78% 72%, rgba(237, 87, 151, .17), transparent 36%),
+        radial-gradient(ellipse at 52% 50%, rgba(164, 95, 229, .15), transparent 40%);
+      content: "";
+      animation: ambient-drift 20s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
     .connection-screen.is-hidden {
       visibility: hidden;
       opacity: 0;
       pointer-events: none;
     }
+
     .connection-watermark {
       position: absolute;
       inset: 0;
@@ -415,80 +898,237 @@
       overflow: hidden;
       place-items: center;
       color: rgba(176, 164, 255, .07);
-      font: 700 clamp(100px, 22vw, 300px)/1 "Space Grotesk", sans-serif;
+      font: 700 clamp(82px, 20vw, 280px)/1 var(--site-font-display);
       letter-spacing: -.09em;
       user-select: none;
       pointer-events: none;
     }
+
     .connection-watermark span {
       display: block;
       animation: watermark-drift 6s ease-in-out infinite alternate;
     }
+
     @keyframes watermark-drift {
-      0% { transform: translate3d(-3%, 3%, 0) scale(.95); opacity: 0.4; }
-      100% { transform: translate3d(3%, -3%, 0) scale(1.05); opacity: 0.9; }
+      0% {
+        transform: translate3d(-3%, 3%, 0) scale(.95);
+        opacity: 0.4;
+      }
+
+      100% {
+        transform: translate3d(3%, -3%, 0) scale(1.05);
+        opacity: 0.9;
+      }
     }
+
     .connection-content {
       position: relative;
       z-index: 1;
-      width: min(100%, 370px);
+      width: min(100%, 410px);
       display: flex;
       flex-direction: column;
       align-items: center;
+      padding: 38px clamp(22px, 7vw, 42px) 32px;
+      border: 1px solid rgba(202, 174, 241, .2);
+      border-radius: 28px;
+      background: linear-gradient(150deg, rgba(28, 29, 49, .82), rgba(13, 14, 25, .78));
+      box-shadow: 0 30px 100px rgba(0, 0, 0, .38), 0 0 60px rgba(164, 95, 229, .11), inset 0 1px rgba(255, 255, 255, .07);
+      backdrop-filter: blur(24px);
       text-align: center;
+      animation: auth-rise .6s cubic-bezier(.2, .75, .25, 1) both;
     }
+
     .connection-brand {
       display: inline-flex;
       align-items: center;
       gap: 13px;
-      margin-bottom: 28px;
+      margin-bottom: 27px;
       color: #f6f7fb;
-      font: 700 24px "Space Grotesk", sans-serif;
+      font: 700 24px var(--site-font-display);
       letter-spacing: -.045em;
     }
+
     .connection-brand img {
       width: 54px;
       height: 54px;
-      padding: 11px;
-      border: 1px solid rgba(178, 154, 255, .4);
-      border-radius: 17px;
-      background: linear-gradient(145deg, rgba(103, 122, 255, .23), rgba(194, 97, 223, .18));
-      box-shadow: 0 10px 38px rgba(115, 93, 255, .24);
+      object-fit: contain;
+      box-shadow: 0 10px 38px rgba(164, 95, 229, .26);
+      filter: drop-shadow(0 5px 16px rgba(237, 87, 151, .18));
+      animation: brand-float 3.2s ease-in-out infinite;
     }
+
+    @keyframes brand-float {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+
     .connection-loader {
       position: relative;
-      width: 38px;
-      height: 38px;
-      margin: 0 auto 19px;
-      border: 2px solid rgba(178, 184, 220, .18);
-      border-top-color: #a99aff;
-      border-right-color: #d385e9;
-      border-radius: 50%;
-      animation: connection-spin .85s linear infinite;
+      display: block;
+      width: min(100%, 270px);
+      height: 6px;
+      margin: 0 auto 21px;
+      overflow: hidden;
+      border: 1px solid rgba(207, 190, 239, .13);
+      border-radius: 999px;
+      background: rgba(235, 230, 250, .08);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, .26), 0 0 24px rgba(164, 95, 229, .12);
     }
-    @keyframes connection-spin { to { transform: rotate(360deg); } }
+
+    .connection-loader::before {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -38%;
+      width: 38%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--blue), var(--purple) 52%, var(--pink));
+      box-shadow: 0 0 14px rgba(196, 128, 239, .62);
+      content: "";
+      animation: connection-slide 1.65s cubic-bezier(.55, .08, .35, .92) infinite;
+    }
+
+    @keyframes connection-slide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(365%); }
+    }
+
+    .connection-loader[hidden] {
+      display: none;
+    }
+
+    .connection-screen.is-offline .connection-loader::before {
+      animation-duration: 2.2s;
+      filter: saturate(.82);
+    }
+
+    .connection-status-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: #d7bcf5;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .connection-status-label::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--pink));
+      box-shadow: 0 0 12px rgba(196, 128, 239, .72);
+      content: "";
+      animation: status-glow 2s ease-in-out infinite;
+    }
+
+    .connection-screen.is-offline .connection-status-label::before {
+      background: #f0ad79;
+      box-shadow: 0 0 12px rgba(240, 173, 121, .5);
+    }
+
+    @keyframes status-glow {
+      50% { opacity: .48; transform: scale(.78); }
+    }
+
+    .connection-heading {
+      margin: 0 0 9px;
+      color: var(--text);
+      font: 600 21px/1.35 var(--site-font-display);
+      letter-spacing: -.035em;
+    }
+
+    .connection-loader[hidden] ~ .connection-heading {
+      margin-top: 5px;
+    }
+
     .connection-message {
-      min-height: 24px;
+      max-width: 290px;
+      min-height: 46px;
       margin: 0;
       color: #b6bfd3;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.65;
     }
+
+    .connection-message[hidden] {
+      display: none;
+    }
+
+    .connection-retry[hidden] {
+      display: none;
+    }
+
     .connection-retry {
-      min-height: 46px;
-      margin-top: 21px;
-      padding: 0 22px;
-      border: 1px solid rgba(193, 176, 255, .28);
+      min-height: 44px;
+      margin-top: 17px;
+      padding: 0 20px;
+      border: 1px solid rgba(202, 158, 245, .32);
       border-radius: 13px;
-      background: linear-gradient(100deg, #527aff, #875cf4 58%, #bf63df);
-      box-shadow: 0 9px 25px rgba(109, 91, 238, .25);
+      background: linear-gradient(120deg, var(--pink), var(--purple) 52%, var(--blue));
+      box-shadow: 0 9px 26px rgba(164, 95, 229, .24);
       color: #fff;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      transition: filter .2s ease, transform .2s ease;
+      transition: filter .2s ease, transform .2s ease, box-shadow .2s ease;
     }
-    .connection-retry:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .connection-retry:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 12px 30px rgba(164, 95, 229, .34);
+      transform: translateY(-1px);
+    }
+
+    .connection-retry:disabled {
+      cursor: wait;
+      opacity: .72;
+    }
+
+    .connection-retry:disabled::before {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 8px;
+      vertical-align: -2px;
+      border: 2px solid rgba(255, 255, 255, .4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: connection-spin .7s linear infinite;
+      content: "";
+    }
+
+    @keyframes connection-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .connection-footnote {
+      margin: 20px 0 0;
+      color: rgba(182, 191, 211, .62);
+      font-size: 10px;
+      letter-spacing: .025em;
+    }
+
+    .connection-footnote[hidden] {
+      display: none;
+    }
+
+    .connection-screen.is-offline .connection-footnote {
+      color: #d5b29b;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
 
     @media (max-width: 900px) {
       .auth-layout {
@@ -498,41 +1138,88 @@
         gap: 28px;
         padding: max(20px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom));
       }
-      .story { display: none; }
-      .auth-card { padding: clamp(24px, 7vw, 36px); }
-      .mobile-brand { display: inline-flex; margin-bottom: 22px; }
-      .mobile-brand img { width: 34px; height: 34px; }
-      .mobile-brand span { font-size: 18px; }
+
+      .story {
+        display: none;
+      }
+
+      .auth-card {
+        padding: clamp(24px, 7vw, 36px);
+      }
+
+      .mobile-brand {
+        display: inline-flex;
+        margin-bottom: 22px;
+      }
+
+      .mobile-brand img {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+      }
+
+      .mobile-brand span {
+        font-size: 18px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .auth-layout {
+        padding-right: 16px;
+        padding-left: 16px;
+      }
+
+      .auth-card {
+        padding: 22px 18px;
+      }
+
+      .field input {
+        font-size: 16px;
+      }
+
+      .tab {
+        font-size: 12px;
+      }
     }
   </style>
 </head>
+
 <body>
   <!-- Siz so'ragan slider va orqasida ILYOS keyframes yozuvi turuvchi qism -->
-  <div class="connection-screen" id="connectionScreen" role="status" aria-live="polite">
+  <div class="connection-screen" id="connectionScreen" role="status" aria-live="polite" aria-busy="true">
     <div class="connection-watermark" aria-hidden="true"><span>ILYOS</span></div>
     <div class="connection-content">
       <div class="connection-brand">
-        <img src="favicon.svg" alt="">
+        <img src="./favicon.svg" alt="Ilyos AI">
         <span>ILYOS.AI</span>
       </div>
-      <span class="connection-loader" id="connectionLoader" aria-hidden="true"></span>
-      <p class="connection-message" id="connectionMessage">Internet aloqasi tekshirilmoqda...</p>
-      <button class="connection-retry" id="connectionRetry" type="button" hidden>Qayta urinib ko‘rish</button>
+      <span class="connection-status-label" id="connectionStatusLabel">Xavfsiz ulanish</span>
+      <h1 class="connection-heading" id="connectionHeading">Tarmoqqa ulanmoqda</h1>
+      <span class="connection-loader" id="connectionLoader" role="progressbar" aria-label="Ulanish tekshirilmoqda"></span>
+      <p class="connection-message" id="connectionMessage" aria-live="polite">Internet aloqasi tekshirilmoqda...</p>
+      <button class="connection-retry" id="connectionRetry" type="button" hidden>Qayta tekshirish</button>
+      <p class="connection-footnote" id="connectionFootnote" hidden>Ulanish tiklangach, sahifa avtomatik davom etadi.</p>
     </div>
   </div>
 
   <main class="auth-layout">
     <section class="story" aria-label="Ilyos AI">
       <a class="brand" href="./home.html">
-        <img src="favicon.svg" alt="">
+        <img src="./favicon.svg" alt="Ilyos AI">
         <span>ILYOS AI</span>
       </a>
       <p class="eyebrow">Siz uchun yangi imkoniyatlar</p>
       <h1>G‘oyangizga <span>aqlli hamroh.</span></h1>
-      <p class="story-copy">Ilyos AI bilan savollaringizga javob toping, yangi g‘oyalar yarating va ishingizni osonlashtiring.</p>
+      <p class="story-copy">Ilyos AI bilan savollaringizga javob toping, yangi g‘oyalar yarating va ishingizni
+        osonlashtiring.</p>
       <div class="feature">
         <span class="feature-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z" stroke="currentColor"
+              stroke-width="1.6" stroke-linejoin="round" />
+            <path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke="currentColor"
+              stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
         </span>
         <div><strong>Bir joyda — barcha g‘oyalar</strong><span>Hisobingiz bilan suhbatlaringizni saqlang.</span></div>
       </div>
@@ -541,12 +1228,41 @@
     <section class="auth-card" aria-labelledby="formTitle">
       <div id="authForms">
         <a class="brand mobile-brand" href="./home.html">
-          <img src="favicon.svg" alt="">
+          <img src="./favicon.svg" alt="Ilyos AI">
           <span>ILYOS AI</span>
         </a>
         <div class="card-heading">
           <h2 id="formTitle">Hisobingizga kiring</h2>
           <p id="formSubtitle">Ilyos AI’dan foydalanishni davom ettiring.</p>
+        </div>
+
+        <!-- Xavfsizlik blokirovkasi oynasi -->
+        <div class="lockout-banner" id="lockoutBanner" role="alert" aria-live="assertive" hidden>
+          <div class="lockout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <rect x="9" y="11" width="6" height="5" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+              <path d="M10 11V9.5a2 2 0 1 1 4 0V11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="lockout-content">
+            <div class="lockout-title">
+              <strong id="lockoutTitle">Xavfsizlik blokirovkasi</strong>
+              <span class="lockout-timer" id="lockoutTimer" aria-label="Qolgan vaqt">01:00</span>
+            </div>
+            <p class="lockout-desc" id="lockoutDesc">Ko‘p marta noto‘g‘ri urinish qilindi. Xavfsizlik yuzasidan kirish va ro‘yxatdan o‘tish 1 daqiqaga to‘xtatildi.</p>
+            <p class="lockout-hint" id="lockoutHint">Keyingi blokirovka: 5 daqiqa</p>
+          </div>
+        </div>
+
+        <!-- Qolgan imkoniyatlar ko'rsatkichi -->
+        <div class="attempts-indicator" id="attemptsIndicator" role="status" aria-live="polite" hidden>
+          <span class="attempts-text" id="attemptsText">Qolgan imkoniyat: 2 ta</span>
+          <span class="attempts-dots" id="attemptsDots" aria-hidden="true">
+            <span class="attempts-dot filled"></span>
+            <span class="attempts-dot filled"></span>
+            <span class="attempts-dot"></span>
+          </span>
         </div>
 
         <div class="tabs" role="tablist" aria-label="Hisob amallari">
@@ -556,17 +1272,27 @@
 
         <form id="loginForm" class="form-fields" autocomplete="on">
           <div class="field">
-            <label for="loginEmail">Email manzilingiz</label>
+            <label for="loginEmail">login kiriting</label>
             <div class="input-wrap">
-              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <input id="loginEmail" name="email" type="email" placeholder="siz@example.com" autocomplete="email" maxlength="254" required>
+              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                  <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6" />
+                  <path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg></span>
+              <input id="loginEmail" name="email" type="email" placeholder="siz@example.com" autocomplete="email"
+                maxlength="254" required>
             </div>
           </div>
           <div class="field">
             <label for="loginPassword">Parol</label>
             <div class="input-wrap">
-              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg></span>
-              <input id="loginPassword" name="password" type="password" placeholder="Parolingizni kiriting" autocomplete="current-password" required>
+              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                  <rect x="4.5" y="10" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  <circle cx="12" cy="15.5" r="1" fill="currentColor" />
+                </svg></span>
+              <input id="loginPassword" name="password" type="password" placeholder="Parolingizni kiriting"
+                autocomplete="current-password" required>
             </div>
           </div>
           <button class="primary-button" id="loginSubmit" type="submit">Kirish</button>
@@ -576,22 +1302,37 @@
           <div class="field">
             <label for="registerName">Ismingiz</label>
             <div class="input-wrap">
-              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 20c.7-3.4 3.2-5.2 7.5-5.2s6.8 1.8 7.5 5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-              <input id="registerName" name="name" type="text" placeholder="Ismingizni kiriting" autocomplete="name" maxlength="100" required>
+              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M4.5 20c.7-3.4 3.2-5.2 7.5-5.2s6.8 1.8 7.5 5.2" stroke="currentColor" stroke-width="1.6"
+                    stroke-linecap="round" />
+                </svg></span>
+              <input id="registerName" name="name" type="text" placeholder="Ismingizni kiriting" autocomplete="name"
+                maxlength="100" required>
             </div>
           </div>
           <div class="field">
-            <label for="registerEmail">Email manzilingiz</label>
+            <label for="registerEmail">login kiriting</label>
             <div class="input-wrap">
-              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <input id="registerEmail" name="email" type="email" placeholder="siz@example.com" autocomplete="email" maxlength="254" required>
+              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                  <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6" />
+                  <path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg></span>
+              <input id="registerEmail" name="email" type="email" placeholder="siz@example.com" autocomplete="email"
+                maxlength="254" required>
             </div>
           </div>
           <div class="field">
             <label for="registerPassword">Parol</label>
             <div class="input-wrap">
-              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg></span>
-              <input id="registerPassword" name="password" type="password" placeholder="Kamida 8 ta belgi" autocomplete="new-password" minlength="8" required>
+              <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                  <rect x="4.5" y="10" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  <circle cx="12" cy="15.5" r="1" fill="currentColor" />
+                </svg></span>
+              <input id="registerPassword" name="password" type="password" placeholder="Kamida 8 ta belgi"
+                autocomplete="new-password" minlength="8" required>
             </div>
           </div>
           <button class="primary-button" id="registerSubmit" type="submit">Ro‘yxatdan o‘tish</button>
@@ -600,7 +1341,8 @@
         <div id="socialLogin">
           <div class="divider"><span>yoki</span></div>
           <div id="googleButton" aria-label="Google orqali kirish"></div>
-          <p class="google-fallback" id="googleFallback" role="status" hidden>Google orqali kirish hozircha sozlanmagan. Serverda GOOGLE_CLIENT_ID qiymatini tekshiring.</p>
+          <p class="google-fallback" id="googleFallback" role="status" hidden>Google orqali kirish hozircha sozlanmagan.
+            Serverda GOOGLE_CLIENT_ID qiymatini tekshiring.</p>
         </div>
         <p class="status" id="authStatus" role="status" aria-live="polite"></p>
         <p class="legal">Davom etish orqali hisobingizdan foydalanish shartlariga rozilik bildirasiz.</p>
@@ -610,16 +1352,21 @@
 
   <dialog class="verification-dialog" id="verifyDialog" aria-labelledby="verifyTitle">
     <span class="verify-badge" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6" />
+        <path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
     </span>
     <div class="card-heading">
-      <h2 id="verifyTitle">Emailni tasdiqlang</h2>
+      <h2 id="verifyTitle">login tasdiqlang</h2>
       <p class="verify-note" id="verifyNote">Tasdiqlash kodi yuborilgach shu yerda ko‘rsatiladi.</p>
     </div>
     <form id="verifyForm" class="form-fields">
       <div class="field">
         <label for="verifyCode">6 xonali tasdiqlash kodi</label>
-        <input class="code-input" id="verifyCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+        <input class="code-input" id="verifyCode" name="code" type="text" inputmode="numeric"
+          autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
       </div>
       <button class="primary-button" id="verifySubmit" type="submit">Kodni tasdiqlash</button>
     </form>
@@ -630,7 +1377,11 @@
 
   <dialog class="verification-dialog code-display-dialog" id="codeDisplayDialog" aria-labelledby="codeDisplayTitle">
     <span class="verify-badge" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.6" />
+        <path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
     </span>
     <div class="card-heading">
       <h2 id="codeDisplayTitle">Tasdiqlash kodi</h2>
@@ -648,21 +1399,35 @@
     const accountApi = () => `${apiBase}/api/account`;
 
     async function resolveApiBase() {
-      const candidates = [window.location.origin];
+      const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) || window.location.protocol === 'file:';
+      if (!isLocal) return window.location.origin;
 
-      for (const candidate of candidates) {
+      const candidates = [...new Set([
+        window.location.origin,
+        'http://127.0.0.1:5509',
+        'http://localhost:5509',
+        'http://127.0.0.1:5510',
+        'http://localhost:5510',
+        'http://127.0.0.1:5500',
+        'http://localhost:5500',
+        'http://127.0.0.1:3000',
+        'http://localhost:3000'
+      ])].filter(c => c && c !== 'null' && !c.startsWith('file:'));
+
+      return Promise.any(candidates.map(async candidate => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 1200);
         try {
-          const response = await fetch(`${candidate}/api/health`, { cache: 'no-store' });
+          const response = await fetch(`${candidate}/api/health`, { cache: 'no-store', signal: controller.signal });
           const contentType = response.headers.get('content-type') || '';
-          if (!contentType.includes('application/json')) continue;
+          if (!contentType.includes('application/json')) throw new Error('Candidate is not an AI API server.');
           const health = await response.json();
-          if (typeof health.ready === 'boolean') return candidate;
-        } catch {
-          // Ignore; continue with the next candidate.
+          if (health.ready !== true) throw new Error('AI API server is not ready.');
+          return candidate;
+        } finally {
+          clearTimeout(timeoutId);
         }
-      }
-
-      return '';
+      })).catch(() => '');
     }
     const loginTab = document.getElementById('loginTab');
     const registerTab = document.getElementById('registerTab');
@@ -684,6 +1449,7 @@
     verifyDialog.addEventListener('cancel', event => event.preventDefault());
 
     const apiErrors = {
+      lockout_active: "Xavfsizlik cheklovi: Urinishlar ko‘payib ketgani sababli tizim bloklangan. Iltimos, kuting.",
       account_not_found: "Bu email bilan hisob topilmadi.",
       account_storage_not_configured: ".env faylida GMAIL_USER va GMAIL_APP_PASSWORD sozlang.",
       email_exists: "Bu email allaqachon ro’yxatdan o’tgan. Kirishni sinab ko’ring.",
@@ -698,6 +1464,275 @@
       verification_attempts_exceeded: "Urinishlar limiti tugadi. Kirishni yoki ro’yxatdan o’tishni qaytadan boshlang.",
       verification_rate_limited: "Yangi kod yuborishdan oldin bir daqiqa kuting."
     };
+
+    // ========================================================
+    // XAVFSIZLIK: IMKONIYATLAR VA BOSQICHMA-BOSQICH BLOKIROVKA
+    // ========================================================
+    const MAX_LOGIN_ATTEMPTS = 3;
+    const STORAGE_KEY_SECURITY = 'ilyosAuthSecurity';
+    let lockoutTimerInterval = null;
+
+    function readAuthSecurity() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SECURITY);
+        if (!raw) return { failedAttempts: 0, lockLevel: 0, lockedUntil: 0 };
+        const data = JSON.parse(raw);
+        return {
+          failedAttempts: Math.max(0, Number(data.failedAttempts) || 0),
+          lockLevel: Math.max(0, Number(data.lockLevel) || 0),
+          lockedUntil: Math.max(0, Number(data.lockedUntil) || 0)
+        };
+      } catch {
+        return { failedAttempts: 0, lockLevel: 0, lockedUntil: 0 };
+      }
+    }
+
+    function saveAuthSecurity(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY_SECURITY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Xavfsizlik holatini saqlashda xatolik:', err);
+      }
+    }
+
+    // Bosqichma-bosqich blokirovka vaqtlari:
+    // 1-marta urinishlar tugasa: 1 minut (60s)
+    // 2-marta tugasa: 5 minut (300s)
+    // 3-marta tugasa: 15 minut
+    // 4-marta tugasa: 30 minut
+    // 5+ marta: 60 minut
+    function getLockoutDurationMs(level) {
+      if (level <= 1) return 60 * 1000;          // 1 minut
+      if (level === 2) return 5 * 60 * 1000;     // 5 minut
+      if (level === 3) return 15 * 60 * 1000;    // 15 minut
+      if (level === 4) return 30 * 60 * 1000;    // 30 minut
+      return 60 * 60 * 1000;                     // 60 minut
+    }
+
+    function getLockoutDurationText(level) {
+      if (level <= 1) return '1 daqiqa';
+      if (level === 2) return '5 daqiqa';
+      if (level === 3) return '15 daqiqa';
+      if (level === 4) return '30 daqiqa';
+      return '60 daqiqa';
+    }
+
+    function isLockedOut() {
+      const state = readAuthSecurity();
+      return state.lockedUntil > Date.now();
+    }
+
+    function getRemainingLockMs() {
+      const state = readAuthSecurity();
+      return Math.max(0, state.lockedUntil - Date.now());
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = Math.ceil(ms / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function handleFailedLoginAttempt() {
+      const state = readAuthSecurity();
+      state.failedAttempts += 1;
+
+      if (state.failedAttempts >= MAX_LOGIN_ATTEMPTS) {
+        // Imkoniyatlar tugadi! Blokirovka bosqichini oshirish va boshlash
+        state.lockLevel += 1;
+        const durationMs = getLockoutDurationMs(state.lockLevel);
+        state.lockedUntil = Date.now() + durationMs;
+        state.failedAttempts = 0; // Blokirovka tugagandan keyingi navbat uchun hisobni yangilash
+        saveAuthSecurity(state);
+        startLockoutCountdown();
+        return {
+          locked: true,
+          level: state.lockLevel,
+          durationText: getLockoutDurationText(state.lockLevel),
+          remainingTime: formatTime(durationMs)
+        };
+      } else {
+        saveAuthSecurity(state);
+        updateSecurityUi();
+        const remaining = MAX_LOGIN_ATTEMPTS - state.failedAttempts;
+        return {
+          locked: false,
+          remainingAttempts: remaining
+        };
+      }
+    }
+
+    function resetAuthSecurity() {
+      saveAuthSecurity({
+        failedAttempts: 0,
+        lockLevel: 0,
+        lockedUntil: 0
+      });
+      if (lockoutTimerInterval) {
+        window.clearInterval(lockoutTimerInterval);
+        lockoutTimerInterval = null;
+      }
+      updateSecurityUi();
+    }
+
+    function onLockoutExpired() {
+      if (lockoutTimerInterval) {
+        window.clearInterval(lockoutTimerInterval);
+        lockoutTimerInterval = null;
+      }
+      const state = readAuthSecurity();
+      state.lockedUntil = 0;
+      state.failedAttempts = 0;
+      // Diqqat: lockLevel saqlanib qoladi! Agar yana xato kilsa, keyingisi 5 daqiqaga o'tadi
+      saveAuthSecurity(state);
+      updateSecurityUi();
+      showStatus("Blokirovka muddati yakunlandi. Endi qayta urinib ko‘rishingiz mumkin.", true);
+    }
+
+    function startLockoutCountdown() {
+      if (lockoutTimerInterval) {
+        window.clearInterval(lockoutTimerInterval);
+      }
+
+      const tick = () => {
+        const remainingMs = getRemainingLockMs();
+        if (remainingMs <= 0) {
+          onLockoutExpired();
+          return;
+        }
+        updateSecurityUi(remainingMs);
+      };
+
+      tick();
+      lockoutTimerInterval = window.setInterval(tick, 1000);
+    }
+
+    function updateSecurityUi(ms) {
+      const state = readAuthSecurity();
+      const remainingMs = ms !== undefined ? ms : (state.lockedUntil > Date.now() ? state.lockedUntil - Date.now() : 0);
+      const locked = remainingMs > 0;
+
+      const lockoutBanner = document.getElementById('lockoutBanner');
+      const lockoutTimer = document.getElementById('lockoutTimer');
+      const lockoutDesc = document.getElementById('lockoutDesc');
+      const lockoutHint = document.getElementById('lockoutHint');
+      const attemptsIndicator = document.getElementById('attemptsIndicator');
+      const attemptsText = document.getElementById('attemptsText');
+      const attemptsDots = document.getElementById('attemptsDots');
+      const loginButton = document.getElementById('loginSubmit');
+      const registerButton = document.getElementById('registerSubmit');
+      const googleButton = document.getElementById('googleButton');
+      const inputs = document.querySelectorAll('#loginForm input, #registerForm input');
+
+      if (locked) {
+        const timeFormatted = formatTime(remainingMs);
+        if (lockoutBanner) {
+          lockoutBanner.hidden = false;
+        }
+        if (lockoutTimer) {
+          lockoutTimer.textContent = timeFormatted;
+        }
+        const currDurationText = getLockoutDurationText(state.lockLevel);
+        const nextDurationText = getLockoutDurationText(state.lockLevel + 1);
+        if (lockoutDesc) {
+          lockoutDesc.textContent = `Ko‘p marta noto‘g‘ri urinish qilindi. Xavfsizlik yuzasidan tizim ${currDurationText}ga to‘liq bloklandi. Hozir kirish va ro‘yxatdan o‘tish vaqtincha to‘xtatildi.`;
+        }
+        if (lockoutHint) {
+          lockoutHint.textContent = `Keyingi blokirovka: ${nextDurationText}`;
+        }
+
+        if (attemptsIndicator) {
+          attemptsIndicator.hidden = true;
+        }
+
+        // Tugmalarni bloklash
+        if (loginButton) {
+          loginButton.disabled = true;
+          loginButton.classList.add('is-locked');
+          loginButton.textContent = `🔒 Bloklangan (${timeFormatted})`;
+        }
+        if (registerButton) {
+          registerButton.disabled = true;
+          registerButton.classList.add('is-locked');
+          registerButton.textContent = `🔒 Bloklangan (${timeFormatted})`;
+        }
+
+        if (googleButton) {
+          googleButton.style.pointerEvents = 'none';
+          googleButton.style.opacity = '0.35';
+        }
+
+        inputs.forEach(input => {
+          input.disabled = true;
+          input.classList.add('is-locked-input');
+        });
+
+      } else {
+        if (lockoutBanner) {
+          lockoutBanner.hidden = true;
+        }
+
+        if (loginButton) {
+          loginButton.classList.remove('is-locked');
+          loginButton.disabled = busy;
+          loginButton.textContent = loginButton.dataset.label || 'Kirish';
+        }
+        if (registerButton) {
+          registerButton.classList.remove('is-locked');
+          registerButton.disabled = busy;
+          registerButton.textContent = registerButton.dataset.label || 'Ro‘yxatdan o‘tish';
+        }
+
+        if (googleButton) {
+          googleButton.style.pointerEvents = '';
+          googleButton.style.opacity = '';
+        }
+
+        inputs.forEach(input => {
+          input.disabled = busy;
+          input.classList.remove('is-locked-input');
+        });
+
+        // Agar xato urinishlar bo'lsa, qolgan imkoniyatlarni ko'rsatish
+        if (state.failedAttempts > 0) {
+          const remaining = MAX_LOGIN_ATTEMPTS - state.failedAttempts;
+          if (attemptsIndicator) attemptsIndicator.hidden = false;
+          if (attemptsText) {
+            attemptsText.textContent = remaining === 1
+              ? `Diqqat: Oxirgi ${remaining} ta imkoniyat qoldi!`
+              : `Qolgan imkoniyat: ${remaining} ta`;
+          }
+          if (attemptsDots) {
+            let dotsHtml = '';
+            for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) {
+              if (i < state.failedAttempts) {
+                dotsHtml += '<span class="attempts-dot danger"></span>';
+              } else {
+                dotsHtml += '<span class="attempts-dot filled"></span>';
+              }
+            }
+            attemptsDots.innerHTML = dotsHtml;
+          }
+        } else {
+          if (attemptsIndicator) attemptsIndicator.hidden = true;
+        }
+      }
+    }
+
+    function initAuthSecurity() {
+      const state = readAuthSecurity();
+      if (state.lockedUntil > Date.now()) {
+        startLockoutCountdown();
+      } else {
+        if (state.lockedUntil > 0) {
+          state.lockedUntil = 0;
+          state.failedAttempts = 0;
+          saveAuthSecurity(state);
+        }
+        updateSecurityUi();
+      }
+    }
 
     function showStatus(message, success = false, target = authStatus) {
       target.textContent = message;
@@ -781,14 +1816,19 @@
     }
 
     async function requestLocalAccount(action, data) {
+      if (isLockedOut() && ['login', 'register', 'google'].includes(action)) {
+        const rem = formatTime(getRemainingLockMs());
+        throw new Error(`Xavfsizlik cheklovi: Tizim bloklangan (${rem} qoldi). Kirish va ro‘yxatdan o‘tish vaqtincha cheklangan.`);
+      }
+
       const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
       const accounts = readLocalAccounts();
 
       if (action === 'register') {
         const name = typeof data.name === 'string' ? data.name.trim() : '';
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-            !name || name.length > 100 || typeof data.password !== 'string' ||
-            data.password.length < 8 || new TextEncoder().encode(data.password).length > 1024) {
+          !name || name.length > 100 || typeof data.password !== 'string' ||
+          data.password.length < 8 || new TextEncoder().encode(data.password).length > 1024) {
           throw new Error(apiErrors.invalid_account);
         }
         if (accounts[email]) throw new Error(apiErrors.email_exists);
@@ -799,8 +1839,11 @@
 
       if (action === 'login') {
         const account = accounts[email];
-        if (!account || typeof data.password !== 'string' ||
-            await localPasswordHash(data.password, account.passwordSalt) !== account.passwordHash) {
+        if (!account) {
+          throw new Error(apiErrors.account_not_found);
+        }
+        if (typeof data.password !== 'string' ||
+          await localPasswordHash(data.password, account.passwordSalt) !== account.passwordHash) {
           throw new Error(apiErrors.invalid_credentials);
         }
         return createLocalVerification({ email, name: account.name }, 'login');
@@ -817,7 +1860,7 @@
         const purpose = action === 'verify' ? 'register' : 'login';
         const pending = localPendingAuth;
         if (!pending || pending.email !== email || pending.purpose !== purpose ||
-            pending.expiresAt <= Date.now()) {
+          pending.expiresAt <= Date.now()) {
           localPendingAuth = null;
           throw new Error(apiErrors.verification_expired);
         }
@@ -825,6 +1868,9 @@
           pending.attempts += 1;
           if (pending.attempts >= 5) {
             localPendingAuth = null;
+            if (purpose === 'login') {
+              handleFailedLoginAttempt();
+            }
             throw new Error(apiErrors.verification_attempts_exceeded);
           }
           throw new Error(apiErrors.invalid_verification_code);
@@ -855,16 +1901,20 @@
     }
 
     async function useLocalAccountFallback(action, data) {
-      if (!canUseLocalAuth) return null;
       return requestLocalAccount(action, data);
     }
 
     function setBusy(value, button) {
       busy = value;
+      const locked = isLockedOut();
       document.querySelectorAll('.primary-button, .tab, .resend-button, .back-link').forEach(control => {
-        control.disabled = value || control.id === 'resendCode' && resendSeconds > 0;
+        if (locked && (control.id === 'loginSubmit' || control.id === 'registerSubmit')) {
+          control.disabled = true;
+        } else {
+          control.disabled = value || control.id === 'resendCode' && resendSeconds > 0;
+        }
       });
-      if (button) {
+      if (button && !locked) {
         button.textContent = value
           ? 'Kutilmoqda…'
           : button.id === 'resendCode' && resendSeconds > 0
@@ -892,8 +1942,13 @@
     }
 
     async function requestAccount(action, data = {}) {
+      if (isLockedOut() && ['login', 'register', 'google'].includes(action)) {
+        const rem = formatTime(getRemainingLockMs());
+        throw new Error(`Xavfsizlik cheklovi: Tizim bloklangan (${rem} qoldi). Kirish va ro‘yxatdan o‘tish vaqtincha cheklangan.`);
+      }
+
       if (canUseLocalAuth &&
-          ['login', 'register', 'resend-login', 'verify', 'verify-login'].includes(action)) {
+        ['login', 'register', 'resend-login', 'verify', 'verify-login'].includes(action)) {
         return requestLocalAccount(action, data);
       }
 
@@ -916,14 +1971,14 @@
         }
         const localResult = await useLocalAccountFallback(action, data);
         if (localResult) return localResult;
-        throw new Error("Hisob API ishlamayapti. Serverni ishga tushiring: python main.py");
+        throw new Error("Hisob API vaqtincha javob bermayapti. Qayta urinib ko‘ring.");
       }
 
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
         const localResult = await useLocalAccountFallback(action, data);
         if (localResult) return localResult;
-        throw new Error('Hisob API ishlamayapti. Serverni ishga tushiring: python main.py');
+        throw new Error('Hisob API vaqtincha javob bermayapti. Qayta urinib ko‘ring.');
       }
 
       let result;
@@ -931,10 +1986,12 @@
         result = await response.json();
       } catch (error) {
         console.error('Account server returned invalid JSON:', error);
+        const localResult = await useLocalAccountFallback(action, data);
+        if (localResult) return localResult;
         throw new Error('Serverdan javob olishda xatolik yuz berdi.');
       }
       if (!response.ok) {
-        if (['email_service_not_configured', 'email_delivery_failed', 'account_storage_not_configured'].includes(result.error)) {
+        if (['email_service_not_configured', 'email_delivery_failed', 'account_storage_not_configured', 'account_request_failed'].includes(result.error)) {
           const localResult = await useLocalAccountFallback(action, data);
           if (localResult) return localResult;
         }
@@ -954,13 +2011,21 @@
       document.getElementById('formSubtitle').textContent = mode === 'login'
         ? 'Ilyos AI’dan foydalanishni davom ettiring.'
         : 'Boshlash uchun ma’lumotlaringizni kiriting.';
-      showStatus('');
+
+      if (isLockedOut()) {
+        const rem = formatTime(getRemainingLockMs());
+        showStatus(`Tizim vaqtincha bloklangan (${rem} qoldi). Kirish va ro‘yxatdan o‘tish to‘xtatildi.`, false);
+      } else {
+        showStatus('');
+      }
+      updateSecurityUi();
     }
 
     async function completeSignIn(result) {
       if (!result.user || typeof result.user.email !== 'string' || typeof result.user.name !== 'string') {
         throw new Error('Server hisob ma’lumotlarini noto‘g‘ri qaytardi.');
       }
+      resetAuthSecurity();
       try {
         localStorage.setItem('ilyosActiveUser', JSON.stringify(result.user));
       } catch (error) {
@@ -991,13 +2056,34 @@
     registerTab.addEventListener('click', () => showTab('register'));
     loginForm.addEventListener('submit', async event => {
       event.preventDefault();
+      if (isLockedOut()) {
+        const rem = formatTime(getRemainingLockMs());
+        showStatus(`Xavfsizlik cheklovi: Tizim bloklangan. Iltimos, ${rem} kuting.`, false);
+        return;
+      }
+
       const button = document.getElementById('loginSubmit');
       const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
       const result = await submitWithButton('login', {
         email,
-        password: document.getElementById('loginPassword').value
+        password
       }, button);
-      if (!result) return;
+
+      if (!result) {
+        // Kirishda xatolik: urinish hisobini yuritish
+        const sec = handleFailedLoginAttempt();
+        if (sec.locked) {
+          showStatus(`Urinishlar tugadi! Tizim ${sec.durationText}ga bloklandi. Ro‘yxatdan o‘tish va kirish to‘xtatildi (${sec.remainingTime} qoldi).`, false);
+        } else {
+          const originalMsg = authStatus.textContent || "Email yoki parol noto‘g‘ri.";
+          const alertPrefix = sec.remainingAttempts === 1 ? "Diqqat! " : "";
+          showStatus(`${originalMsg} ${alertPrefix}Qolgan imkoniyat: ${sec.remainingAttempts} ta.`, false);
+        }
+        return;
+      }
+
       pendingLogin = { email };
       document.getElementById('loginPassword').value = '';
       setVerificationNotice('Kirishni tasdiqlang', email, result.devCode);
@@ -1011,6 +2097,18 @@
 
     registerForm.addEventListener('submit', async event => {
       event.preventDefault();
+      if (isLockedOut()) {
+        const rem = formatTime(getRemainingLockMs());
+        const card = document.querySelector('.auth-card');
+        if (card) {
+          card.classList.remove('shake-anim');
+          void card.offsetWidth;
+          card.classList.add('shake-anim');
+        }
+        showStatus(`Xavfsizlik cheklovi: Kirish urinishlari tugagani sababli ro‘yxatdan o‘tish ham bloklangan! Qolgan vaqt: ${rem}.`, false);
+        return;
+      }
+
       const button = document.getElementById('registerSubmit');
       pendingRegistration = {
         name: document.getElementById('registerName').value.trim(),
@@ -1080,7 +2178,7 @@
       showTab(isLogin ? 'login' : 'register');
     });
 
-    window.initializeGoogleSignIn = async function() {
+    window.initializeGoogleSignIn = async function () {
       const googleButton = document.getElementById('googleButton');
       const googleFallback = document.getElementById('googleFallback');
       const socialLogin = document.getElementById('socialLogin');
@@ -1123,15 +2221,99 @@
       }
     };
 
-    // Sayt ochilganda yuklanish ekranini yo'q qilish (Live Server uchun moslashtirilgan)
-    window.addEventListener('load', async () => {
+    let connectionRetryTimer = null;
+    let connectionCheckInProgress = false;
+
+    async function checkInternetReachability() {
+      if (!navigator.onLine) return false;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      try {
+        await fetch('https://www.gstatic.com/generate_204', {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        return true;
+      } catch (error) {
+        return false;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    async function checkInitialConnection() {
+      if (connectionCheckInProgress) return;
+      connectionCheckInProgress = true;
       const screen = document.getElementById('connectionScreen');
-      apiBase = await resolveApiBase();
-      window.initializeGoogleSignIn();
-      setTimeout(() => {
+      const heading = document.getElementById('connectionHeading');
+      const message = document.getElementById('connectionMessage');
+      const retryButton = document.getElementById('connectionRetry');
+      const footnote = document.getElementById('connectionFootnote');
+      const statusLabel = document.getElementById('connectionStatusLabel');
+
+      retryButton.disabled = true;
+      retryButton.textContent = 'Tekshirilmoqda...';
+      heading.textContent = 'Tarmoqqa ulanmoqda';
+      message.textContent = 'Internet aloqasi tekshirilmoqda...';
+      screen.classList.remove('is-offline');
+
+      try {
+        if (!navigator.onLine) throw new Error('Brauzer internet aloqasi yo‘qligini bildirdi.');
+        const internetAvailable = await checkInternetReachability();
+        if (!internetAvailable) throw new Error('Internetga chiqib bo‘lmadi.');
+
+        if (connectionRetryTimer) {
+          clearInterval(connectionRetryTimer);
+          connectionRetryTimer = null;
+        }
+        screen.setAttribute('aria-busy', 'false');
         screen.classList.add('is-hidden');
-      }, 800);
+        window.initializeGoogleSignIn();
+        resolveApiBase().then(base => {
+          apiBase = base;
+        });
+      } catch (error) {
+        apiBase = '';
+        console.info('Login connection check will retry:', error.message);
+        screen.classList.add('is-offline');
+        screen.setAttribute('aria-busy', 'true');
+        statusLabel.textContent = 'Internet aloqasi yo‘q';
+        heading.textContent = 'Tarmoqqa ulanolmadi';
+        message.textContent = 'Internet aloqasi tiklanishi bilan sahifa avtomatik davom etadi.';
+        retryButton.hidden = false;
+        footnote.hidden = false;
+        if (!connectionRetryTimer) {
+          connectionRetryTimer = setInterval(checkInitialConnection, 10000);
+        }
+      } finally {
+        retryButton.disabled = false;
+        retryButton.textContent = 'Qayta tekshirish';
+        connectionCheckInProgress = false;
+      }
+    }
+
+    document.getElementById('connectionRetry').addEventListener('click', checkInitialConnection);
+    window.addEventListener('online', checkInitialConnection);
+    window.addEventListener('offline', checkInitialConnection);
+
+    window.addEventListener('load', async () => {
+      try {
+        const activeUser = JSON.parse(localStorage.getItem('ilyosActiveUser') || 'null');
+        if (activeUser && (activeUser.email || activeUser.name)) {
+          window.location.replace('./home.html');
+          return;
+        }
+      } catch (e) {}
+
+      initAuthSecurity();
+      checkInitialConnection();
     });
+
+    // Sahifa yuklanganda xavfsizlik va blokirovka holatini darhol faollashtirish
+    initAuthSecurity();
   </script>
+  <script src="./pwa.js"></script>
 </body>
+
 </html>

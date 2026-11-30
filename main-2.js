@@ -1,4 +1,8 @@
-async function askGemini(userMessage) {
+async function askIlyosAi(userMessage) {
+  return askAi(userMessage);
+}
+
+async function askAi(userMessage) {
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',

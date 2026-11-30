@@ -13,12 +13,12 @@
       "problemMatcher": {
         "owner": "custom",
         "pattern": {
-          "regexp": "^Ilyos server: http://127\\.0\\.0\\.1:5508/AI\\.html$"
+          "regexp": "^Ilyos server: http://127\\.0\\.0\\.1:\\d+/index\\.html$"
         },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^Ilyos server:",
-          "endsPattern": "^Ilyos server: http://127\\.0\\.0\\.1:5508/AI\\.html$"
+          "endsPattern": "^Ilyos server: http://127\\.0\\.0\\.1:\\d+/index\\.html$"
         }
       }
     }

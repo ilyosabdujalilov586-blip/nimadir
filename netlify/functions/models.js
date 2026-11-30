@@ -1,6 +1,6 @@
 const { createAi, jsonResponse, modelIds, models } = require('./_shared.cjs');
 
-const defaultModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const defaultModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 exports.handler = async event => {
   if (event.httpMethod !== 'GET') {
@@ -11,6 +11,6 @@ exports.handler = async event => {
   return jsonResponse(ready ? 200 : 503, {
     models,
     defaultModel: modelIds.has(defaultModel) ? defaultModel : models[0].id,
-    error: ready ? undefined : 'Server sozlamalarida GEMINI_API_KEY o‘rnatilmagan.'
+    error: ready ? undefined : 'Server sozlamalarida API kaliti o‘rnatilmagan.'
   }, { 'Cache-Control': 'no-store' });
 };

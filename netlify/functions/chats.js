@@ -15,6 +15,11 @@ exports.handler = async event => {
   }
   if (!session) return jsonResponse(401, { error: 'not_authenticated' }, { 'Cache-Control': 'no-store' });
 
+  const requestedAccount = event.headers?.['x-chat-account'] || event.headers?.['X-Chat-Account'];
+  if (typeof requestedAccount !== 'string' || requestedAccount.trim().toLowerCase() !== session.email) {
+    return jsonResponse(409, { error: 'account_changed' }, { 'Cache-Control': 'no-store' });
+  }
+
   try {
     const store = getChats();
     const key = chatKey(session.email);

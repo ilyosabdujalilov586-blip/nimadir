@@ -1,25 +1,39 @@
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
-const { createAi, generateContent, getLanguage, localizedError, models } = require('./netlify/functions/_shared.cjs');
+const {
+  createAi,
+  generateContentStream,
+  generateImage,
+  getLanguage,
+  localizedError,
+  models,
+  normalizeDisplayName
+} = require('./netlify/functions/_shared.cjs');
 const { handler: accountHandler } = require('./netlify/functions/account.js');
 const { handler: chatsHandler } = require('./netlify/functions/chats.js');
 
 const root = __dirname;
 require('dotenv').config({ path: path.join(root, '.env') });
 const preferredPort = Number(process.env.PORT || 5509);
-const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const ai = createAi();
 const modelIds = new Set(models.map(({ id }) => id));
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json'
 };
 const publicFiles = new Set([
   '/AI.html', '/aloqa.html', '/favicon.svg', '/home.html', '/index.html', '/language.js',
-  '/kutubxona.html', '/main.css', '/main.js', '/main-2.js', '/xizmatlar.html'
+  '/kutubxona.html', '/main.css', '/main.js', '/main-2.js', '/xizmatlar.html',
+  '/cursor.css', '/cursor.js', '/pwa.js', '/sw.js', '/manifest.webmanifest'
 ]);
 
 function sendJson(response, status, body) {
@@ -29,27 +43,20 @@ function sendJson(response, status, body) {
 
 function setApiCorsHeaders(request, response) {
   const origin = request.headers.origin;
-  if (!origin) return;
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+  response.setHeader('Access-Control-Allow-Headers', 'Content-Type, If-Match, X-Chat-Account');
+  response.setHeader('Access-Control-Allow-Credentials', 'true');
 
-  let parsedOrigin;
-  try {
-    parsedOrigin = new URL(origin);
-  } catch {
+  if (!origin || origin === 'null' || origin === 'file://') {
+    response.setHeader('Access-Control-Allow-Origin', '*');
     return;
   }
 
-  // HTTP va HTTPS localhost/127.0.0.1 portlarini qo'llab-quvvatlash (Go Live uchun)
-  if (!['http:', 'https:'].includes(parsedOrigin.protocol) ||
-      !['localhost', '127.0.0.1'].includes(parsedOrigin.hostname)) return;
-
   response.setHeader('Access-Control-Allow-Origin', origin);
-  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
-  response.setHeader('Access-Control-Allow-Headers', 'Content-Type, If-Match');
-  response.setHeader('Access-Control-Allow-Credentials', 'true');
   response.setHeader('Vary', 'Origin');
 }
 
-async function readJson(request, maxBytes = 32_768) {
+async function readJson(request, maxBytes = 25_165_824) {
   let body = '';
   for await (const chunk of request) {
     body += chunk;
@@ -75,6 +82,7 @@ async function handleAccountApi(request, response, handler) {
     httpMethod: request.method,
     headers: {
       cookie: request.headers.cookie || '',
+      'x-chat-account': request.headers['x-chat-account'] || '',
       'x-forwarded-proto': request.headers['x-forwarded-proto'] ||
         (request.socket.encrypted ? 'https' : 'http')
     },
@@ -86,7 +94,7 @@ async function handleAccountApi(request, response, handler) {
 
 async function handleChat(request, response) {
   if (!ai) {
-    sendJson(response, 503, { error: 'Serverda GEMINI_API_KEY sozlanmagan.' });
+    sendJson(response, 503, { error: 'Server sozlamalarida API kaliti topilmadi.' });
     return;
   }
 
@@ -101,31 +109,123 @@ async function handleChat(request, response) {
   const messages = body?.messages;
   const requestedModel = body?.model || model;
   const language = getLanguage(body?.language);
+  const assistantName = normalizeDisplayName(body?.assistantName, 'Ilyos');
+  const userName = normalizeDisplayName(body?.userName);
+  if (assistantName === null || userName === null) {
+    sendJson(response, 400, { error: localizedError(language, 'name') });
+    return;
+  }
   if (typeof requestedModel !== 'string' || !modelIds.has(requestedModel)) {
     sendJson(response, 400, { error: localizedError(language, 'model') });
     return;
   }
 
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 30 ||
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 50 ||
       messages.some(message =>
         !message || !['user', 'model'].includes(message.role) ||
-        typeof message.text !== 'string' || message.text.length < 1 || message.text.length > 5000
+        (typeof message.text !== 'string' && !message.image)
       ) || messages[messages.length - 1].role !== 'user') {
     sendJson(response, 400, { error: localizedError(language, 'messages') });
     return;
   }
 
   try {
-    const contents = messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
-    const result = await generateContent(ai, contents, requestedModel, language);
-    if (!result.text) throw new Error('Gemini returned an empty response');
-    sendJson(response, 200, { text: result.text });
+    const contents = messages.map(msg => {
+      const parts = [];
+      if (msg.image && msg.image.base64 && msg.image.mimeType) {
+        parts.push({
+          inlineData: {
+            mimeType: msg.image.mimeType,
+            data: msg.image.base64
+          }
+        });
+      }
+      if (typeof msg.text === 'string' && msg.text.trim()) {
+        parts.push({ text: msg.text.slice(0, 300_000) });
+      } else if (parts.length === 0) {
+        parts.push({ text: '...' });
+      }
+      return {
+        role: msg.role === 'model' ? 'model' : 'user',
+        parts
+      };
+    });
+
+    const stream = generateContentStream(ai, contents, requestedModel, language, assistantName, userName);
+    const iterator = stream[Symbol.asyncIterator]();
+    const firstChunk = await iterator.next();
+    if (firstChunk.done) throw new Error('AI returned an empty response');
+
+    response.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no'
+    });
+    response.write(`data: ${JSON.stringify({ text: firstChunk.value })}\n\n`);
+    for await (const text of { [Symbol.asyncIterator]: () => iterator }) {
+      response.write(`data: ${JSON.stringify({ text })}\n\n`);
+    }
+    response.write('data: [DONE]\n\n');
+    response.end();
   } catch (error) {
-    console.error('Gemini request failed:', error);
+    console.error('AI request failed:', error);
     const status = [429, 503].includes(error.status) ? 503 : 502;
     const message = status === 503
       ? localizedError(language, 'busy')
       : [400, 401, 403].includes(error.status)
+        ? localizedError(language, 'config')
+        : localizedError(language, 'error');
+    if (response.headersSent) {
+      response.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+      response.end();
+      return;
+    }
+    sendJson(response, status, { error: message });
+  }
+}
+
+async function handleImage(request, response) {
+  if (!ai) {
+    sendJson(response, 503, { error: 'Server sozlamalarida API kaliti topilmadi.' });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJson(request, 32_768);
+  } catch {
+    sendJson(response, 400, { error: 'So‘rov formati noto‘g‘ri yoki hajmi katta.' });
+    return;
+  }
+
+  const language = getLanguage(body?.language);
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt || prompt.length > 8_000) {
+    sendJson(response, 400, { error: 'Rasm uchun tavsif bo‘sh yoki juda uzun.' });
+    return;
+  }
+
+  try {
+    const image = await generateImage(ai, prompt);
+    response.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    response.end(JSON.stringify(image));
+  } catch (error) {
+    console.error('Image generation failed:', error);
+    const errorStatus = Number(error.status || error.code || error.error?.code);
+    if (errorStatus === 429) {
+      sendJson(response, 503, {
+        error: 'Rasm generatsiyasi API kvotasi tugagan. API kalitning to‘lov/kvota sozlamasini tekshiring.'
+      });
+      return;
+    }
+    const status = errorStatus === 429 || errorStatus >= 500 ? 503 : 502;
+    const message = status === 503
+      ? localizedError(language, 'busy')
+      : [400, 401, 403].includes(errorStatus)
         ? localizedError(language, 'config')
         : localizedError(language, 'error');
     sendJson(response, status, { error: message });
@@ -147,7 +247,7 @@ function startServer(port) {
     if (pathname === '/api/health' && request.method === 'GET') {
       sendJson(response, ai ? 200 : 503, {
         ready: Boolean(ai),
-        error: ai ? undefined : 'Serverda GEMINI_API_KEY sozlanmagan.'
+        error: ai ? undefined : 'Serverda API kaliti sozlanmagan.'
       });
       return;
     }
@@ -161,12 +261,16 @@ function startServer(port) {
       sendJson(response, ai ? 200 : 503, {
         models,
         defaultModel: modelIds.has(model) ? model : models[0].id,
-        error: ai ? undefined : 'Serverda GEMINI_API_KEY sozlanmagan.'
+        error: ai ? undefined : 'Serverda API kaliti sozlanmagan.'
       });
       return;
     }
     if (pathname === '/api/chat' && request.method === 'POST') {
       await handleChat(request, response);
+      return;
+    }
+    if (pathname === '/api/image' && request.method === 'POST') {
+      await handleImage(request, response);
       return;
     }
     if (pathname === '/api/account' && ['GET', 'POST'].includes(request.method)) {
@@ -194,6 +298,20 @@ function startServer(port) {
     }
 
     const requestedPath = pathname;
+    if (pathname.startsWith('/icons/') && !pathname.includes('..')) {
+      const filePath = path.join(root, pathname.slice(1));
+      try {
+        const content = await readFile(filePath);
+        response.writeHead(200, {
+          'Content-Type': mimeTypes[path.extname(filePath)] || 'application/octet-stream'
+        });
+        response.end(request.method === 'HEAD' ? undefined : content);
+      } catch {
+        response.writeHead(404);
+        response.end('Not found');
+      }
+      return;
+    }
     if (!publicFiles.has(requestedPath)) {
       response.writeHead(404);
       response.end();

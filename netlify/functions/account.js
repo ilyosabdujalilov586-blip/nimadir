@@ -33,7 +33,8 @@ function responseForError(error) {
     invalid_verification_code: 400,
     verification_expired: 400,
     verification_attempts_exceeded: 429,
-    verification_rate_limited: 429
+    verification_rate_limited: 429,
+    lockout_active: 429
   };
   return jsonResponse(statuses[error] || 500, { error: error || 'account_request_failed' });
 }

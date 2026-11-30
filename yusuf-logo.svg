@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="285" y1="130" x2="735" y2="810" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1B8"/>
+      <stop offset=".48" stop-color="#D8AD56"/>
+      <stop offset="1" stop-color="#9B7130"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="385" y1="198" x2="650" y2="506" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#283650"/>
+      <stop offset="1" stop-color="#101827"/>
+    </linearGradient>
+    <filter id="shadow" x="170" y="115" width="684" height="684" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <circle cx="512" cy="414" r="290" fill="#D6A94E" fill-opacity=".12" filter="url(#shadow)"/>
+  <circle cx="512" cy="414" r="227" fill="url(#inner)" stroke="url(#gold)" stroke-width="5"/>
+  <circle cx="512" cy="414" r="207" stroke="url(#gold)" stroke-opacity=".44" stroke-width="1.5"/>
+  <path d="M512 213 688 314v200L512 615 336 514V314l176-101Z" stroke="url(#gold)" stroke-opacity=".75" stroke-width="2"/>
+  <path d="m420 324 92 116 92-116M512 440v137" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round" stroke-width="15"/>
+  <path d="M377 700h104m62 0h104" stroke="url(#gold)" stroke-linecap="round" stroke-width="2"/>
+  <path d="m512 690 10 10-10 10-10-10 10-10Z" fill="url(#gold)"/>
+  <text x="512" y="815" fill="url(#gold)" font-family="Georgia, 'Times New Roman', serif" font-size="108" font-weight="400" letter-spacing="8" text-anchor="middle">Yusuf</text>
+</svg>

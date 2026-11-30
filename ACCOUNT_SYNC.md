@@ -52,10 +52,15 @@ Copy `.env.example` to `.env`, then provide a local `GEMINI_API_KEY`,
 Set `AUTH_SESSION_SECRET` only if you want to override the generated key.
 Keep `.env` private. Start the API/static server with `python main.py`
 (Node.js 20 or newer is also required); `npm start` starts the same server.
+Image generation uses Gemini Nano Banana 2.1 at 2K resolution and requires
+image-generation quota/billing on the Google AI API key.
 
-When using VS Code Live Server, keep the API server running too. It uses port
-5509 by default and automatically selects the next port if that one is busy.
-The AI page checks the local ports and connects to the running API server.
+When using VS Code Live Server, keep the API server running too. Live Server
+uses port 5508, while the API uses port 5509 by default and automatically
+selects the next port if that one is busy. The AI page checks the local ports
+and connects to the running API server. The VS Code workspace task starts the
+API automatically when the folder opens; if VS Code asks to allow automatic
+tasks, approve it. You can also start the API manually with `npm start`.
 The Google OAuth client must allow the local site's origin in its authorized
 JavaScript origins.
 

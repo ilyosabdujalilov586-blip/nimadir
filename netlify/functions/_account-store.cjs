@@ -12,7 +12,9 @@ const VERIFICATION_LIFETIME = 10 * 60 * 1000;
 const VERIFICATION_RESEND_DELAY = 60 * 1000;
 const MAX_VERIFICATION_ATTEMPTS = 5;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LOCAL_STORE_ROOT = path.join(__dirname, '..', '..', '.local-store');
+const LOCAL_STORE_ROOT = (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)
+  ? path.join('/tmp', '.local-store')
+  : path.join(__dirname, '..', '..', '.local-store');
 
 async function readLocalStore(name) {
   const filePath = path.join(LOCAL_STORE_ROOT, `${name}.json`);
@@ -39,6 +41,20 @@ function createLocalStore(name) {
       if (value === undefined) return null;
       return options.type === 'json' ? value : String(value);
     },
+    async getWithMetadata(key, options = {}) {
+      const data = await readLocalStore(name);
+      const value = data[key];
+      if (value === undefined) return null;
+      const etag = createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+      return { data: value, etag };
+    },
+    async getMetadata(key) {
+      const data = await readLocalStore(name);
+      const value = data[key];
+      if (value === undefined) return null;
+      const etag = createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+      return { etag };
+    },
     async set(key, value, options = {}) {
       const data = await readLocalStore(name);
       const previous = data[key];
@@ -53,7 +69,8 @@ function createLocalStore(name) {
       }
       data[key] = value;
       await writeLocalStore(name, data);
-      return { modified: true };
+      const etag = createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+      return { modified: true, etag };
     },
     async delete(key) {
       const data = await readLocalStore(name);
@@ -84,14 +101,9 @@ function getStoreForSite(name) {
 
   if (process.env.NETLIFY) return getStore(name, { consistency: 'strong' });
 
-  if (process.env.VERCEL) {
-    const error = new Error('Set NETLIFY_SITE_ID and NETLIFY_AUTH_TOKEN to enable persistent account storage on Vercel.');
-    error.code = 'account_storage_not_configured';
-    throw error;
-  }
-
   return createLocalStore(name);
 }
+
 
 function getAccounts() {
   return getStoreForSite('ilyos-accounts');
@@ -228,11 +240,15 @@ function escapeHtml(value) {
 }
 
 function canShowLocalVerificationCode() {
-  return process.env.NODE_ENV !== 'production' &&
-    !process.env.NETLIFY &&
-    !process.env.NETLIFY_SITE_ID &&
-    !process.env.NETLIFY_AUTH_TOKEN;
+  const isGmailConfigured = Boolean(
+    process.env.GMAIL_USER &&
+    process.env.GMAIL_APP_PASSWORD &&
+    !/(?:replace|your_|xxx)/i.test(process.env.GMAIL_USER) &&
+    !/(?:replace|your_|xxx)/i.test(process.env.GMAIL_APP_PASSWORD)
+  );
+  return !isGmailConfigured || process.env.NODE_ENV !== 'production';
 }
+
 
 async function sendVerificationEmail(email, name, code, purpose = 'registration') {
   const gmailUser = process.env.GMAIL_USER;
@@ -282,8 +298,57 @@ async function sendVerificationEmail(email, name, code, purpose = 'registration'
   }
 }
 
+// Server-side failed attempts and progressive lockout tracker
+const serverFailedAttempts = new Map();
+
+function getServerLockDuration(level) {
+  if (level <= 1) return 60 * 1000;          // 1 minut
+  if (level === 2) return 5 * 60 * 1000;     // 5 minut
+  if (level === 3) return 15 * 60 * 1000;    // 15 minut
+  if (level === 4) return 30 * 60 * 1000;    // 30 minut
+  return 60 * 60 * 1000;                     // 60 minut
+}
+
+function checkServerLockout(email) {
+  const norm = normalizeEmail(email);
+  if (!norm) return null;
+  const entry = serverFailedAttempts.get(norm);
+  if (!entry) return null;
+  if (entry.lockedUntil > Date.now()) {
+    return { locked: true, remainingMs: entry.lockedUntil - Date.now(), level: entry.lockLevel };
+  }
+  if (entry.lockedUntil > 0) {
+    entry.lockedUntil = 0;
+    entry.attempts = 0;
+  }
+  return null;
+}
+
+function recordServerFailedLogin(email) {
+  const norm = normalizeEmail(email);
+  if (!norm) return;
+  const entry = serverFailedAttempts.get(norm) || { attempts: 0, lockLevel: 0, lockedUntil: 0 };
+  entry.attempts += 1;
+  if (entry.attempts >= 3) {
+    entry.lockLevel += 1;
+    entry.lockedUntil = Date.now() + getServerLockDuration(entry.lockLevel);
+    entry.attempts = 0;
+  }
+  serverFailedAttempts.set(norm, entry);
+}
+
+function clearServerFailedLogin(email) {
+  const norm = normalizeEmail(email);
+  if (norm) serverFailedAttempts.delete(norm);
+}
+
 async function startAccountRegistration({ name, email, password }) {
   const normalizedEmail = normalizeEmail(email);
+  const lock = checkServerLockout(normalizedEmail);
+  if (lock && lock.locked) {
+    return { error: 'lockout_active' };
+  }
+
   const normalizedName = typeof name === 'string' ? name.trim() : '';
   if (!normalizedEmail || !normalizedName || normalizedName.length > 100 ||
       typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password, 'utf8') > 1024) {
@@ -408,9 +473,22 @@ async function startLoginVerification({ email, password }) {
   if (!normalizedEmail || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 1024) {
     return { error: 'invalid_credentials' };
   }
+
+  const lock = checkServerLockout(normalizedEmail);
+  if (lock && lock.locked) {
+    return { error: 'lockout_active' };
+  }
+
   const user = await getAccounts().get(accountKey(normalizedEmail), { type: 'json' });
-  if (!user) return { error: 'account_not_found' };
-  if (!await verifyPassword(password, user)) return { error: 'invalid_credentials' };
+  if (!user) {
+    recordServerFailedLogin(normalizedEmail);
+    return { error: 'account_not_found' };
+  }
+  if (!await verifyPassword(password, user)) {
+    recordServerFailedLogin(normalizedEmail);
+    return { error: 'invalid_credentials' };
+  }
+  clearServerFailedLogin(normalizedEmail);
 
   const verifications = getEmailVerifications();
   const key = loginVerificationKey(normalizedEmail);
